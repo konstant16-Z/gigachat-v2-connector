@@ -29,7 +29,7 @@
 # Env overrides:
 #   PERF_SOURCE_CONFIG  live opencode.json with connector credentials
 #   PERF_CA_PEM         PEM bundle for OpenCode->GigaChat TLS
-#   PERF_MODEL          provider/model (default gigachat/GigaChat-2-Max)
+#   PERF_MODEL          provider/model (default gigachat/GigaChat-2)
 #   PERF_ROOT           scratch root (default /tmp/opencode/gigachat-perf)
 #   PERF_RUN_TIMEOUT    per-run wall-clock cap in seconds (default 300; 0 = no
 #                       cap). Guards against an agent/tool loop in one scenario
@@ -41,7 +41,7 @@ FIXTURE="$REPO_ROOT/fixtures/opencode-project"
 PERF_ROOT="${PERF_ROOT:-/tmp/opencode/gigachat-perf}"
 SOURCE_CONFIG="${PERF_SOURCE_CONFIG:-/mnt/c/OpnCod_Proj/opencode/local/config/opencode/opencode.json}"
 CA_PEM="${PERF_CA_PEM:-/mnt/c/OpnCod_Proj/opencode/local/config/opencode/certs/russian_trusted_root_ca.pem}"
-MODEL="${PERF_MODEL:-gigachat/GigaChat-2-Max}"
+MODEL="${PERF_MODEL:-gigachat/GigaChat-2}"
 GPT2GIGA_URL=""
 GPT2GIGA_API_KEY="${GPT2GIGA_API_KEY:-}"
 REPEAT=3
@@ -176,9 +176,9 @@ cfg = {
             "env": provider_env,
             "settings": {"baseURL": base_url},
             "models": {
-                "GigaChat-2-Max": {
-                    "name": "GigaChat 2 Max",
-                    "limit": {"context": 128000, "output": 8192},
+                "GigaChat-2": {
+                    "name": "GigaChat 2 (Text)",
+                    "limit": {"context": 128000, "output": 4096},
                     "capabilities": {"tools": True, "input": ["text"], "output": ["text"]},
                 }
             },

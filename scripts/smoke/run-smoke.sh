@@ -15,7 +15,7 @@
 # Env overrides:
 #   SMOKE_SOURCE_CONFIG  live opencode.json to read credentials from
 #   SMOKE_CA_PEM         PEM bundle for OpenCode->GigaChat TLS
-#   SMOKE_MODEL          provider/model (default gigachat/GigaChat-2-Max)
+#   SMOKE_MODEL          provider/model (default gigachat/GigaChat-2)
 #   SMOKE_ATTEMPTS       per-scenario retries (default 3; 1 disables retries)
 set -euo pipefail
 
@@ -24,7 +24,7 @@ FIXTURE="$REPO_ROOT/fixtures/opencode-project"
 SMOKE_ROOT="${SMOKE_ROOT:-/tmp/opencode/gigachat-smoke}"
 SOURCE_CONFIG="${SMOKE_SOURCE_CONFIG:-/mnt/c/OpnCod_Proj/opencode/local/config/opencode/opencode.json}"
 CA_PEM="${SMOKE_CA_PEM:-/mnt/c/OpnCod_Proj/opencode/local/config/opencode/certs/russian_trusted_root_ca.pem}"
-MODEL="${SMOKE_MODEL:-gigachat/GigaChat-2-Max}"
+MODEL="${SMOKE_MODEL:-gigachat/GigaChat-2}"
 KEEP=0
 ONLY=""
 
@@ -98,9 +98,9 @@ cfg = {
             "env": ["GIGACHAT_CREDENTIALS"],
             "settings": {"baseURL": "https://api.giga.chat/v1"},
             "models": {
-                "GigaChat-2-Max": {
-                    "name": "GigaChat 2 Max",
-                    "limit": {"context": 128000, "output": 8192},
+                "GigaChat-2": {
+                    "name": "GigaChat 2 (Text)",
+                    "limit": {"context": 128000, "output": 4096},
                     "capabilities": {"tools": True, "input": ["text"], "output": ["text"]},
                 }
             },
