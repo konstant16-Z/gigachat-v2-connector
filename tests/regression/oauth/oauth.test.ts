@@ -7,21 +7,37 @@
  * must not regress: fresh `GigaCodeAuthManager` instances avoid the singleton
  * and any environment credentials.
  */
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { GigaCodeAuthManager } from "../../../src/v2/auth";
 
-/** Fresh manager with a guaranteed-empty environment (env may leak in CI shells). */
-function freshManagerNoEnv(): GigaCodeAuthManager {
-  const saved = process.env.GIGACHAT_CREDENTIALS;
-  const savedScope = process.env.GIGACHAT_SCOPE;
+// The manager lazily re-reads process.env.GIGACHAT_CREDENTIALS / GIGACHAT_SCOPE
+// on getAccessToken()/getActiveAccount() — not just in the constructor. A
+// per-test delete/restore is therefore not enough: with the real key exported
+// in the shell these tests would pick it up right after the restore and fail
+// (printing the secret into the failure output). Keep the environment
+// credential-free for the whole suite instead.
+const savedEnv = {
+  credentials: process.env.GIGACHAT_CREDENTIALS,
+  scope: process.env.GIGACHAT_SCOPE,
+};
+
+beforeAll(() => {
   delete process.env.GIGACHAT_CREDENTIALS;
   delete process.env.GIGACHAT_SCOPE;
-  try {
-    return new GigaCodeAuthManager();
-  } finally {
-    if (saved !== undefined) process.env.GIGACHAT_CREDENTIALS = saved;
-    if (savedScope !== undefined) process.env.GIGACHAT_SCOPE = savedScope;
+});
+
+afterAll(() => {
+  if (savedEnv.credentials !== undefined) {
+    process.env.GIGACHAT_CREDENTIALS = savedEnv.credentials;
   }
+  if (savedEnv.scope !== undefined) {
+    process.env.GIGACHAT_SCOPE = savedEnv.scope;
+  }
+});
+
+/** Fresh manager; the environment is already credential-free via beforeAll. */
+function freshManagerNoEnv(): GigaCodeAuthManager {
+  return new GigaCodeAuthManager();
 }
 
 describe("§23 oauth — credential plumbing parity", () => {
