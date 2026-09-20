@@ -65,7 +65,18 @@ cp -r "$REPO_ROOT/scripts/smoke/lib/capture-plugin" "$SMOKE_ROOT/capture-plugin"
 
 # --- 3. Generate scratch config (secrets injected, never echoed) -------------
 python3 - "$SOURCE_CONFIG" "$SMOKE_ROOT/plugin" "$SMOKE_ROOT/capture-plugin" "$FIXTURE" "$SMOKE_ROOT/config/opencode/opencode.json" <<'PY'
-import json, sys
+import json, os, sys
+
+def resolve_creds(v):
+    """Resolve a `{env:VAR}` reference from the environment; pass through plain values."""
+    if isinstance(v, str) and v.startswith("{env:") and v.endswith("}"):
+        name = v[5:-1]
+        val = os.environ.get(name)
+        if not val:
+            raise SystemExit(f"ERROR: {name} is not set in the environment (referenced by {v})")
+        return val
+    return v
+
 src, plugin, capture, fixture, out = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 with open(src) as f:
     live = json.load(f)
@@ -73,7 +84,7 @@ creds = None
 scope = "GIGACHAT_API_PERS"
 for p in live.get("plugins", []):
     if isinstance(p, dict) and isinstance(p.get("options"), dict) and p["options"].get("credentials"):
-        creds = p["options"]["credentials"]
+        creds = resolve_creds(p["options"]["credentials"])
         scope = p["options"].get("scope", scope)
         break
 if not creds:

@@ -101,11 +101,21 @@ PY
 # --- 3. Credentials (never echoed) ------------------------------------------
 if [[ "${MODES[*]}" == *"v1"* || "${MODES[*]}" == *"v2"* ]]; then
   GIGACHAT_CREDENTIALS_VALUE="$(python3 - "$SOURCE_CONFIG" <<'PY'
-import json, sys
+import json, os, sys
+
+def resolve_creds(v):
+    if isinstance(v, str) and v.startswith("{env:") and v.endswith("}"):
+        name = v[5:-1]
+        val = os.environ.get(name)
+        if not val:
+            raise SystemExit(f"ERROR: {name} is not set in the environment (referenced by {v})")
+        return val
+    return v
+
 cfg = json.load(open(sys.argv[1]))
 for p in cfg.get("plugins", []):
     if isinstance(p, dict) and isinstance(p.get("options"), dict) and p["options"].get("credentials"):
-        print(p["options"]["credentials"])
+        print(resolve_creds(p["options"]["credentials"]))
         break
 else:
     raise SystemExit("ERROR: no connector credentials in source config")
@@ -118,14 +128,24 @@ fi
 write_config() {
   local mode="$1"
   python3 - "$SOURCE_CONFIG" "$PERF_ROOT" "$mode" "$GPT2GIGA_URL" "$GPT2GIGA_API_KEY" <<'PY'
-import json, sys
+import json, os, sys
+
+def resolve_creds(v):
+    if isinstance(v, str) and v.startswith("{env:") and v.endswith("}"):
+        name = v[5:-1]
+        val = os.environ.get(name)
+        if not val:
+            raise SystemExit(f"ERROR: {name} is not set in the environment (referenced by {v})")
+        return val
+    return v
+
 src, root, mode, gpt_url, gpt_key = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 creds, scope = None, "GIGACHAT_API_PERS"
 try:
     live = json.load(open(src))
     for p in live.get("plugins", []):
         if isinstance(p, dict) and isinstance(p.get("options"), dict) and p["options"].get("credentials"):
-            creds = p["options"]["credentials"]
+            creds = resolve_creds(p["options"]["credentials"])
             scope = p["options"].get("scope", scope)
             break
 except Exception:
