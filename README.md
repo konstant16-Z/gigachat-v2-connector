@@ -48,16 +48,13 @@ OpenCode V2. Поведение исходного бандла сохранен
 
 ## Как это работает
 
-Два пути трансляции:
+Один путь трансляции — **V2 pipeline** (legacy V1 удалён):
 
-- **V1 (legacy, по умолчанию)** — исторический `translateOpenAiToGigaChat` +
-  `translateJsonResponse`/`translateStreamingResponse` из `src/v2/`. Код
-  и поведение совпадают с исходным бандлом; этот путь остаётся для rollback.
-- **V2 pipeline (opt-in, `options.v2: true`)** — тонкий `plugin.ts` вызывает
-  `createV2Pipeline()`: OpenAI → Normalized (`src/core/`) → GigaChat V2 wire
-  (`src/gigachat/v2/`), обратно GigaChat V2 → Normalized → OpenAI
-  (`src/translation/`). Только здесь работают сессионное состояние, retry и
-  стриминговый state-machine V2.
+- Тонкий `plugin.ts` вызывает `createV2Pipeline()`: OpenAI → Normalized
+  (`src/core/`) → GigaChat V2 wire (`src/gigachat/v2/`), обратно GigaChat V2 →
+  Normalized → OpenAI (`src/translation/`). Сессионное состояние, retry и
+  стриминговый state-machine V2 работают здесь. Chat всегда идёт на
+  `POST https://api.giga.chat/v2/chat/completions`.
 
 ```text
 OpenCode 2.x
@@ -120,8 +117,7 @@ OpenCode подхватывает изменение бандла горячей
       "package": "/path/to/gigachat-v2-connector",
       "options": {
         "credentials": "<Base64 Basic-ключ GigaChat>",
-        "scope": "GIGACHAT_API_PERS",
-        "v2": true
+        "scope": "GIGACHAT_API_PERS"
       }
     }
   ]
@@ -130,8 +126,8 @@ OpenCode подхватывает изменение бандла горячей
 
 - `credentials` — Base64 Basic из ключа и секрета. Альтернатива без записи в
   конфиг: env `GIGACHAT_CREDENTIALS` (+ `GIGACHAT_SCOPE`).
-- `v2: true` включает V2 pipeline. Без него работает legacy V1-трансляция
-  (rollback без правок кода).
+- V2 pipeline всегда включён; legacy V1-трансляция удалена, опция `v2`
+  больше не используется.
 - TLS: Russian Trusted Root CA через `NODE_EXTRA_CA_CERTS`, либо опции
   `verifySsl`/`caBundle` (`caBundlePath`).
 

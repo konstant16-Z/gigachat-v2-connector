@@ -25,7 +25,7 @@ describe("normalized-to-gigachat-v2", () => {
       { function_call: { name: "get_weather", arguments: { city: "Moscow" } } },
     ]);
 
-    // tool message maps to role "function" (live API rejects "tool" with 400);
+    // tool message maps to role "function" (live API accepts "tool" too;
     // the result is a JSON value wrapped in a string (spec + live API 400 on
     // raw text with "invalid function result … JSON parse error")
     const tool = v2.messages[3];
@@ -304,3 +304,16 @@ describe("normalized-to-gigachat-v2", () => {
 // Keep a typed fixture reference to ensure fixture and mapper agree.
 const _fixture: NormalizedRequest = basicChatNormalized;
 void _fixture;
+
+describe("parallel_tool_calls", () => {
+  const base = {
+    model: "GigaChat-3-Ultra",
+    messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }],
+  } as unknown as NormalizedRequest;
+
+  test("emits model_options.parallel_tool_calls only when explicitly requested", () => {
+    expect(normalizedToGigaChatV2(base).model_options?.parallel_tool_calls).toBeUndefined();
+    expect(normalizedToGigaChatV2({ ...base, parallelToolCalls: true }).model_options?.parallel_tool_calls).toBe(true);
+    expect(normalizedToGigaChatV2({ ...base, parallelToolCalls: false }).model_options?.parallel_tool_calls).toBe(false);
+  });
+});

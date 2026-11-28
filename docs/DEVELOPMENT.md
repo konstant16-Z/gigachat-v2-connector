@@ -17,9 +17,8 @@ src/
 ├── translation/     OpenAI ↔ Normalized ↔ GigaChat V2 (v2-pipeline — композиция)
 ├── streaming/       SSE: parser, events, state, opencode-emitter
 ├── types/           общие/легаси типы
-├── utils/           мелкие утилиты конвертации
-└── v2/              OpenCode-адаптер + legacy V1 (plugin, translator, response, auth,
-                     hosts, net, files, retry, toolRegistry, constants)
+└── v2/              OpenCode-адаптер (plugin, auth, hosts, net, files, retry,
+                     toolRegistry, constants)
 tests/
 ├── unit/            модульные тесты
 ├── gigachat-v2/     зоны совместимости V2 (chat, tools, streaming, state, …)
@@ -50,9 +49,8 @@ bun run build           # dist/index.js
   (`src/gigachat/**`, `src/translation/**`, `src/core/**`, `src/streaming/**`,
   `src/types/**`, `tests/**`).
 - Biome-скоуп совпадает с `tsconfig.include` (`src/**`, `tests/**`).
-  `src/v2/**` и `src/utils/**` вне строгого скоупа, но `src/v2/**` — это
-  каркас/legacy и **не меняется по поведению** без крайней необходимости
-  (особенно `src/v2/translator.ts` и `src/v2/response.ts`).
+  `src/v2/**` вне строгого скоупа, но `src/v2/**` — это
+  каркас и **не меняется по поведению** без крайней необходимости.
 - Никаких искусственных оптимизаций маппинга в ущерб корректности состояния
   (см. [`PERFORMANCE.md`](PERFORMANCE.md)).
 - Секреты (Authorization, access_token, client_secret, credentials, тела

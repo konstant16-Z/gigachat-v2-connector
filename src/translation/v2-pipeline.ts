@@ -65,8 +65,7 @@ export interface V2Pipeline {
   jsonResponse(v2Body: ChatCompletionV2Response, sessionId: string): OpenAiChatCompletion;
   /**
    * V2 HTTP JSON response → OpenAI HTTP JSON response. Non-2xx payloads become
-   * OpenAI-style error envelopes; parse failures become a 502 proxy error
-   * (mirrors the legacy `translateJsonResponse` surface).
+   * OpenAI-style error envelopes; parse failures become a 502 proxy error.
    */
   jsonResponseFromUpstream(response: Response, sessionId: string): Promise<Response>;
   /**

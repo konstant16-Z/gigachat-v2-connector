@@ -1,14 +1,13 @@
 /**
  * Host/provider detection helpers.
  */
-import { GIGACHAT_COMPLETIONS_URL, GIGACHAT_FILES_URL, GIGACHAT_V2_COMPLETIONS_URL, log } from "./constants.js";
+import { GIGACHAT_FILES_URL, GIGACHAT_V2_COMPLETIONS_URL, log } from "./constants.js";
 
 export const gigaHosts = new Set<string>([
   "api.gigachat.local",
   "api.giga.chat",
   "ngw.devices.sberbank.ru",
-  "ngw.devices.sberbank.ru:9443",
-  "gigachat.devices.sberbank.ru"
+  "ngw.devices.sberbank.ru:9443"
 ]);
 
 /** Register an additional GigaChat-compatible endpoint host. */
@@ -66,10 +65,9 @@ export function isKnownGigaHost(host?: string): boolean {
 }
 
 /** Rewrite the local dev endpoint to the real GigaChat API. */
-export function targetUrlFor(requestUrl: string, isChat: boolean, isFiles: boolean): string {
+export function targetUrlFor(requestUrl: string, isFiles: boolean): string {
   const host = tryHost(requestUrl);
   if (host === "api.gigachat.local") {
-    if (isChat) return GIGACHAT_COMPLETIONS_URL;
     if (isFiles) return GIGACHAT_FILES_URL;
     return requestUrl.replace("api.gigachat.local/v1", "ngw.devices.sberbank.ru:9443/api/v2");
   }

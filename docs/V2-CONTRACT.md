@@ -1,5 +1,19 @@
 # GigaChat API V2 Contract (Official)
 
+> **Stale snapshot (2026-09-15).** Superseded by current docs + `docs/LIVE_API_OBSERVATIONS.md` (2026-11-28 re-verify). Differences vs current live/schema:
+> - `FunctionCallArgs` (`FunctionCallArgsRequest`/`Response`): **`arguments` is an OBJECT**, not a JSON string; `FunctionCallArgsResponse.id` UUIDv4; `FunctionCallArgsRequest.id` optional.
+> - `ChatResponseFormat`: **`text` | `json_schema`** (`json_schema` requires `schema`, `strict`); **no `json`/`json_object`**; `json_schema`+tools allowed.
+> - Request state: **`tool_state_id`** (current schema); `functions_state_id` also accepted; **optional**. Response: **`tool_state_id`**; `tools_state_id` fallback.
+> - Tool-result role: current schema **`tool`**; `function` accepted; repo emits `function`, reads both. (Sept-2026 live `tool`→400; **2026-11-28 `tool`→200**.)
+> - `flags:["execution_steps"]` exists in an example, not in schema; `additional_data.execution_steps`.
+> - **`model_options.parallel_tool_calls`** (2026-10-06; `GigaChat-3-Ultra`; live 2026-11-28).
+> - SSE: **`data:[DONE]` NOT sent**; `response.message.done`; inner schema examples below (`choices`, `created_at` string, `finish_reason:"error"`) are **stale**.
+> - `created_at` integer; no `thread_id`/`message_id` live.
+> - `model` can be `assistant_id`.
+> - `error_details:{http_status,user_message}`, `INVALID_PARAMS:`, `Unknown tool`, `Tool ... is unavailable`.
+> - Unified `https://api.giga.chat` (17.07.2026); `/v1/chat/completions` V1; `/v2/chat/completions` V2; files `/v1/files`, `/v2/files`→403; OAuth `ngw.devices.sberbank.ru:9443`; old `gigachat.devices.sberbank.ru`→decommissioned. Current spec `GigaChat-3-Ultra`; live `GET /v1/models` also `GigaChat-3-Lightning`,`GigaChat-3-Pro`,`GigaChat-2`.
+> Source (current): https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-chat-v-2 + https://developers.sber.ru/docs/files/openapi/gigachat/api.yml (OpenAPI 3.1.1). OpenAPI spec below: `gigachat-api.yml` (cleaned) — repo references `docs/external/gigachat-api.yml`, not bundled; use current `api.yml`.
+
 Source: https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-chat-v-2
 OpenAPI spec: gigachat-api.yml (cleaned)
 
@@ -190,7 +204,7 @@ OpenAPI spec: gigachat-api.yml (cleaned)
 - The contract explicitly separates user functions (`functions.specifications`) from built‑in tools (`image_generate`, `model_3d_generate`).
 
 ## Implications for gigachat-v2-connector
-1. **Endpoint change** → update `GIGACHAT_COMPLETIONS_URL` to `https://api.giga.chat/v2/chat/completions` (or keep indirection via host mapping).
+1. **Endpoint change** → `GIGACHAT_V2_COMPLETIONS_URL` = `https://api.giga.chat/v2/chat/completions`; legacy `GIGACHAT_COMPLETIONS_URL` / V1 removed.
 2. **Request mapping** must convert OpenAI `messages` (with optional `tool_cells`, `function_call`) into V2 `messages.content` parts, and move `tools`/`tool_choice` into `tools` + `tool_config`.
 3. **Response mapping** must extract `content` parts from V2 `messages` and rebuild OpenAI `tool_calls`/`function_call` and `usage`. V2 `function_call` parts carry **no id** — ids are generated at the boundary and used for sequential linking of tool calls to results.
 4. **State handling**: `tool_state_id` must be stored per conversation and fed back in assistant messages.

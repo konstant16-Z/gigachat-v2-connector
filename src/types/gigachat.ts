@@ -43,6 +43,8 @@ export interface OpenAiChatBody {
   max_tokens?: number;
   stop?: string | string[];
   repetition_penalty?: number;
+  /** OpenAI `parallel_tool_calls`; mapped to `model_options.parallel_tool_calls` (GigaChat-3-Ultra). */
+  parallel_tool_calls?: boolean;
   thinking?: { budget_tokens?: number };
   reasoning_effort?: string;
   tools?: Array<{
@@ -55,30 +57,6 @@ export interface OpenAiChatBody {
   response_format?: { type: string; json_schema?: { schema?: unknown; strict?: boolean } };
 }
 
-/** Assistant message fragment sent to GigaChat (function_call form). */
-export interface GigaChatMessage {
-  role: string;
-  content?: string | null;
-  name?: string;
-  function_call?: { name: string; arguments: Record<string, unknown> };
-  attachments?: string[];
-  functions_state_id?: string;
-}
-
-export interface GigaChatRequestBody {
-  model: string;
-  messages: GigaChatMessage[];
-  stream: boolean;
-  temperature: number;
-  top_p: number;
-  max_tokens: number;
-  stop?: string | string[];
-  repetition_penalty?: number;
-  functions?: Array<{ name: string; description: string; parameters?: unknown }>;
-  function_call?: "none" | "auto" | string | { name: string };
-  response_format?: { type: "json" | "json_schema"; schema?: unknown; strict?: boolean };
-}
-
 export interface GigaChatChoiceDelta {
   role?: string;
   content?: string | null;
@@ -86,28 +64,6 @@ export interface GigaChatChoiceDelta {
   functions_state_id?: string;
   function_call?: { name?: string; arguments?: unknown };
   tool_calls?: GigaChatToolCall[];
-}
-
-export interface GigaChatChoice {
-  index?: number;
-  finish_reason?: string | null;
-  delta?: GigaChatChoiceDelta;
-  message?: {
-    role?: string;
-    content?: string | null;
-    reasoning_content?: string;
-    functions_state_id?: string;
-    function_call?: { name?: string; arguments?: unknown };
-    tool_calls?: GigaChatToolCall[];
-  };
-}
-
-export interface GigaChatResponse {
-  id?: string;
-  created?: number;
-  model?: string;
-  choices?: GigaChatChoice[];
-  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
 }
 
 export interface OpenAiChatCompletion {

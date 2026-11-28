@@ -12,8 +12,6 @@ import { v4 } from "uuid";
 import { log, error, warn } from "./constants.js";
 import { sanitizeError } from "./net.js";
 import { authManager } from "./auth.js";
-import { translateOpenAiToGigaChat } from "./translator.js";
-import { translateJsonResponse, translateStreamingResponse } from "./response.js";
 import { createV2Pipeline } from "../translation/v2-pipeline.js";
 import type { V2Pipeline } from "../translation/v2-pipeline.js";
 import { backoffDelayMs, loadRetryConfig, sleep } from "./retry.js";
@@ -59,8 +57,6 @@ type Options = {
   verifySSL?: boolean;
   caBundle?: string;
   caBundlePath?: string;
-  /** Opt into the V2 mapping pipeline (plan §22) for chat completions. */
-  v2?: boolean;
 };
 
 const optionsShape = (options: unknown): Options =>
@@ -132,11 +128,9 @@ export const plugin = {
   id: PLUGIN_ID,
   async setup(ctx: IntegrationContext) {
     const options = optionsShape(ctx.options);
-    const v2 = options.v2 === true;
-    const pipeline: V2Pipeline | undefined = v2
-      ? createV2Pipeline({ onSseError: (msg) => error("V2 SSE:", msg) })
-      : undefined;
-    log(`GigaCodeConnectorPlugin (V2) setup executing... (v2 pipeline: ${v2 ? "on" : "off"})`);
+    // Legacy V1 translation has been removed; the V2 pipeline is always on.
+    const pipeline: V2Pipeline = createV2Pipeline({ onSseError: (msg) => error("V2 SSE:", msg) });
+    log("GigaCodeConnectorPlugin (V2) setup executing... (V2 pipeline)");
     if (typeof options.baseURL === "string" && options.baseURL) {
       registerGigaEndpoint(options.baseURL);
     }
@@ -223,9 +217,9 @@ export const plugin = {
         // deliberately matches broad substrings, so a provider id alone must
         // never be enough to attach `Authorization`.
         const resolvedTarget =
-          isChat && v2 && pipeline
+          isChat
             ? targetV2UrlFor(requestUrl)
-            : targetUrlFor(requestUrl, isChat, isFiles);
+            : targetUrlFor(requestUrl, isFiles);
         const targetHost = tryHost(resolvedTarget);
         if (!isKnownGigaHost(targetHost)) {
           warn(
@@ -240,8 +234,7 @@ export const plugin = {
         log(`Intercepting ${event.request.method} request to: ${resolvedTarget}`);
         const rawBody = await event.request.arrayBuffer();
         // Parse the OpenAI chat body early so observability can report the
-        // requested model; a parse failure keeps the legacy "forward raw {}"
-        // behaviour (the original body is still forwarded on the V1 path).
+        // requested model; a parse failure keeps the "forward raw {}" behaviour.
         let openAiBody: any = {};
         if (isChat && rawBody.byteLength > 0) {
           try {
@@ -263,24 +256,21 @@ export const plugin = {
         );
 
         const { token } = await authManager.getAccessToken();
-        const verifySsl = authManager.getVerifySsl();
-        const caBundle = authManager.getCaBundle();
 
         if (isChat) {
-          let gigaBody: unknown;
+          const gigaBody: unknown = await pipeline.chatRequest(openAiBody, sessionKey(event));
+          log("Forwarding V2-mapped request to GigaChat V2 completions...");
           const targetUrl = resolvedTarget;
-          if (v2 && pipeline) {
-            gigaBody = await pipeline.chatRequest(openAiBody, sessionKey(event));
-            log("Forwarding V2-mapped request to GigaChat V2 completions...");
-          } else {
-            gigaBody = await translateOpenAiToGigaChat(openAiBody, token, verifySsl, caBundle);
-            log("Forwarding translated request to GigaChat API completions...");
-          }
           const headers = new Headers({
             Accept: "application/json",
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
-            RqUID: rquid
+            // Correlation: keep `RqUID` (used for OBS keying + OAuth-style
+            // tracing) and also send the current-spec `X-Request-ID` /
+            // `X-Session-ID`; harmless extras (live-verified 200 on 2026-11-28).
+            RqUID: rquid,
+            "X-Request-ID": rquid,
+            "X-Session-ID": sessionKey(event)
           });
           const body = JSON.stringify(gigaBody);
           event.request = new Request(targetUrl, {
@@ -407,31 +397,21 @@ export const plugin = {
         }
 
         const contentType = event.response.headers.get("content-type") || "";
-        if (v2 && pipeline) {
-          const isChat = typeof requestUrl === "string" && requestUrl.includes("/chat/completions");
-          if (!isChat) {
-            // files/direct calls pass through untouched in V2 mode, but their
-            // observation still completes here.
-            finish(statusFields(event.response.status));
-            return;
-          }
-          if (contentType.includes("text/event-stream")) {
-            const status = event.response.status;
-            event.response = pipeline.streamingResponse(event.response, sessionKey(event), {
-              onEnd: (info) =>
-                finish({ status, stream: info.completed ? "completed" : "cancelled" })
-            });
-          } else {
-            event.response = await pipeline.jsonResponseFromUpstream(event.response, sessionKey(event));
-            finish(statusFields(event.response.status));
-          }
-        } else if (contentType.includes("text/event-stream")) {
+        const isChat = typeof requestUrl === "string" && requestUrl.includes("/chat/completions");
+        if (!isChat) {
+          // files/direct calls pass through untouched in V2 mode, but their
+          // observation still completes here.
+          finish(statusFields(event.response.status));
+          return;
+        }
+        if (contentType.includes("text/event-stream")) {
           const status = event.response.status;
-          event.response = await translateStreamingResponse(event.response, (info) =>
-            finish({ status, stream: info.completed ? "completed" : "cancelled" })
-          );
+          event.response = pipeline.streamingResponse(event.response, sessionKey(event), {
+            onEnd: (info) =>
+              finish({ status, stream: info.completed ? "completed" : "cancelled" })
+          });
         } else {
-          event.response = await translateJsonResponse(event.response);
+          event.response = await pipeline.jsonResponseFromUpstream(event.response, sessionKey(event));
           finish(statusFields(event.response.status));
         }
       } catch (err) {
@@ -442,10 +422,16 @@ export const plugin = {
     });
 
     await ctx.tool.hook("execute.before", async (event: any) => {
-      log(`Executing tool: ${event?.tool} (Call ID: ${event?.callID ?? ""})`);
+      // OpenCode V2 tool event carries `id` (call id); `callID` kept as a
+      // fallback for older builds. `event.kind` applies to session/http hooks.
+      const callId =
+        (typeof event?.id === "string" && event.id ? event.id : undefined) ??
+        (typeof event?.callID === "string" && event.callID ? event.callID : undefined) ??
+        "";
+      log(`Executing tool: ${event?.tool} (Call ID: ${callId})`);
       emitObservation({
         ...(typeof event?.tool === "string" && event.tool ? { tool: event.tool } : {}),
-        ...(typeof event?.callID === "string" && event.callID ? { callId: event.callID } : {})
+        ...(callId ? { callId } : {})
       });
     });
 

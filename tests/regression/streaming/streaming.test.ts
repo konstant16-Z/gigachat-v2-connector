@@ -1,18 +1,17 @@
-/**
- * PHASE 10 §23 — regression: response behaviors from src/v2/response.ts must
+﻿/**
+ * PHASE 10 §23 — regression: response behaviors must
  * survive the V2 path (streaming + non-streaming + error envelopes).
  *
  * Pinned legacy behaviors: finish_reason "function_call" → "tool_calls",
  * delta defaults (role/content ""), stable tool-call ids across split deltas,
  * reasoning_content passthrough, tool_state_id → functions_state_id, SSE
- * headers, and the error-envelope / 502 surface. Documented divergence: the V1
+ * headers, and the error-envelope / 502 surface. Documented divergence: the legacy V1
  * stream passed malformed JSON lines through raw; V2 (PHASE 11 §28) emits a
  * controlled `onSseError` callback instead of silent corruption.
  */
 import { describe, expect, test } from "bun:test";
 import type { ChatCompletionV2Response } from "../../../src/gigachat/v2/types";
 import { createV2Pipeline, V2_SSE_HEADERS } from "../../../src/translation/v2-pipeline";
-import { SSE_HEADERS } from "../../../src/v2/response";
 
 const PIPELINE = "s-stream";
 
@@ -31,7 +30,7 @@ function jsonDataLines(body: string): string[] {
 }
 
 describe("§23 streaming — JSON (non-streaming) parity", () => {
-  test("finish_reason function_call → tool_calls; tool_calls shaped like V1", () => {
+  test("finish_reason function_call → tool_calls; tool_calls shaped like OpenAI", () => {
     const pipeline = createV2Pipeline();
     const response: ChatCompletionV2Response = {
       model: "GigaChat-2-Max",
@@ -56,7 +55,7 @@ describe("§23 streaming — JSON (non-streaming) parity", () => {
     });
   });
 
-  test("usage missing → zero fallback (V1 translateJsonResponse parity)", () => {
+  test("usage missing → zero fallback (parity)", () => {
     const pipeline = createV2Pipeline();
     const out = pipeline.jsonResponse(
       { model: "GigaChat-2-Max", created_at: 1234, finish_reason: "stop", messages: [] },
@@ -65,7 +64,7 @@ describe("§23 streaming — JSON (non-streaming) parity", () => {
     expect(out.usage).toEqual({ prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 });
   });
 
-  test("tool_state_id surfaces as functions_state_id (V1 field-name parity)", () => {
+  test("tool_state_id surfaces as functions_state_id (field-name parity)", () => {
     const pipeline = createV2Pipeline();
     const out = pipeline.jsonResponse(
       {
@@ -102,7 +101,7 @@ describe("§23 streaming — SSE chunk parity", () => {
     );
   });
 
-  test("split deltas keep a stable call id across the stream (V1 streamToolCallIds parity)", async () => {
+  test("split deltas keep a stable call id across the stream (stable call id parity)", async () => {
     const pipeline = createV2Pipeline();
     const upstream = sseResponse(
       'event: response.message.delta\ndata: {"messages":[{"content":[{"function_call":{"name":"get_weather"}}]}]}\n\n' +
@@ -143,12 +142,16 @@ describe("§23 streaming — SSE chunk parity", () => {
     expect(body).toBe("data: [DONE]\n\n");
   });
 
-  test("SSE headers identical to the legacy V1 surface", () => {
-    expect(Object.entries(SSE_HEADERS)).toEqual(Object.entries(V2_SSE_HEADERS));
+  test("V2 SSE headers", () => {
+    expect(Object.entries(V2_SSE_HEADERS)).toEqual([
+      ["Content-Type", "text/event-stream"],
+      ["Cache-Control", "no-cache"],
+      ["Connection", "keep-alive"],
+    ]);
   });
 });
 
-describe("§23 streaming — malformed SSE (V1 raw passthrough → V2 controlled error)", () => {
+describe("§23 streaming — malformed SSE (V2 controlled error)", () => {
   test("non-JSON data line reaches onSseError, stream still terminates with [DONE]", async () => {
     const errors: string[] = [];
     const pipeline = createV2Pipeline({ onSseError: (m) => errors.push(m) });
@@ -160,7 +163,7 @@ describe("§23 streaming — malformed SSE (V1 raw passthrough → V2 controlled
   });
 });
 
-describe("§23 streaming — error envelope / 502 surface (V1 translateJsonResponse parity)", () => {
+describe("§23 streaming — error envelope / 502 surface (parity)", () => {
   test("non-2xx upstream → OpenAI-style error envelope with code=status", async () => {
     const pipeline = createV2Pipeline();
     const upstream = new Response(JSON.stringify({ error: { message: "boom" } }), {

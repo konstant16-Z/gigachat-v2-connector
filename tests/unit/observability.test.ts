@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unit tests: structured observability (plan §32).
  *
  * Verifies:
@@ -7,7 +7,7 @@
  *  - the canonical one-line format and the `GIGACHAT_OBSERVABILITY` kill-switch;
  *  - credential redaction even if a secret reaches a metadata field;
  *  - per-request latency/retry snapshot with single-fire completion;
- *  - stream-end hooks on both V1 and V2 streams (completed vs cancelled);
+ *  - stream-end hooks on V2 streams (completed vs cancelled);
  *  - plugin wiring: one OBS line per request with endpoint/model/status, never
  *    request/response content, and no registry leak.
  */
@@ -25,7 +25,6 @@ import {
 import { createV2Pipeline } from "../../src/translation/v2-pipeline";
 import { authManager } from "../../src/v2/auth";
 import { pendingObservationCount, plugin } from "../../src/v2/plugin";
-import { translateStreamingResponse } from "../../src/v2/response";
 import { specStateV2Response } from "../fixtures/responses/v2";
 
 const noop = (): void => {};
@@ -261,10 +260,6 @@ function v2FrameBytes(): Uint8Array {
   );
 }
 
-const v1FrameBytes = new TextEncoder().encode(
-  'data: {"id":"1","choices":[{"index":0,"delta":{"content":"hi"}}]}\n\n',
-);
-
 function readerOf(response: Response) {
   if (response.body === null) throw new Error("expected a streaming body");
   return response.body.getReader();
@@ -328,41 +323,6 @@ describe("V2 streamingResponse onEnd hook (plan §32 — stream completion)", ()
   });
 });
 
-describe("V1 translateStreamingResponse onEnd hook (plan §32 — stream completion)", () => {
-  test("normal drain reports completed; cancel reports cancelled", async () => {
-    const completed: Array<{ completed: boolean }> = [];
-    const drained = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(v1FrameBytes);
-        controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
-        controller.close();
-      },
-    });
-    const out = await translateStreamingResponse(new Response(drained), (info) =>
-      completed.push(info),
-    );
-    const reader = readerOf(out);
-    while (!(await reader.read()).done) {
-      // drain
-    }
-    expect(completed).toEqual([{ completed: true }]);
-
-    const cancelled: Array<{ completed: boolean }> = [];
-    const open = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(v1FrameBytes);
-      },
-    });
-    const out2 = await translateStreamingResponse(new Response(open), (info) =>
-      cancelled.push(info),
-    );
-    const reader2 = readerOf(out2);
-    await reader2.read();
-    await reader2.cancel("client-abort");
-    expect(cancelled).toEqual([{ completed: false }]);
-  });
-});
-
 // ─── plugin wiring ──────────────────────────────────────────────────────────
 
 interface TestEvent {
@@ -376,6 +336,7 @@ interface TestEvent {
   model?: { providerID?: string };
   tool?: string;
   callID?: string;
+  id?: string;
 }
 
 interface TestPluginContext {
@@ -614,6 +575,24 @@ describe("plugin observability wiring (plan §32)", () => {
       expect(lines).toHaveLength(1);
       expect(lines[0]).toContain("tool=get_weather");
       expect(lines[0]).toContain("call_id=call_1");
+    } finally {
+      cleanup?.();
+    }
+  });
+
+  test("tool.execute.before uses event.id when present", async () => {
+    const { ctx, toolHooks } = fakeCtx();
+    const cleanup = await plugin.setup(ctx);
+    try {
+      const lines = await captureObs(async () => {
+        await toolHooks["execute.before"]({
+          request: { url: "", method: "", headers: { get: () => null }, arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) },
+          tool: "get_weather",
+          id: "call_2",
+        });
+      });
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain("call_id=call_2");
     } finally {
       cleanup?.();
     }

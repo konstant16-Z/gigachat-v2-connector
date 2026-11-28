@@ -219,7 +219,8 @@ describe("plugin http.request credential guard (plan §31 — SSRF)", () => {
     await hooks["http.request"](event);
 
     expect(called()).toBe(1);
-    expect(event.request.url).toBe("https://api.giga.chat/v1/chat/completions");
+    // Legacy V1 is removed; chat is always rewritten to the GigaChat V2 endpoint.
+    expect(event.request.url).toBe("https://api.giga.chat/v2/chat/completions");
     expect(event.request.headers.get("Authorization")).toBe("Bearer SECRET-TOKEN");
     expect(pendingRequestCount()).toBe(1);
 

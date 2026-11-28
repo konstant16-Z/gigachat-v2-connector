@@ -6,7 +6,6 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
-  GIGACHAT_COMPLETIONS_URL,
   GIGACHAT_FILES_URL,
   GIGACHAT_V2_COMPLETIONS_URL,
 } from "../../src/v2/constants";
@@ -23,7 +22,7 @@ describe("gigaHosts", () => {
     expect(gigaHosts.has("api.giga.chat")).toBe(true);
     expect(gigaHosts.has("api.gigachat.local")).toBe(true);
     expect(gigaHosts.has("ngw.devices.sberbank.ru")).toBe(true);
-    expect(gigaHosts.has("gigachat.devices.sberbank.ru")).toBe(true);
+    expect(gigaHosts.has("gigachat.devices.sberbank.ru")).toBe(false);
   });
 });
 
@@ -53,9 +52,6 @@ describe("targetV2UrlFor", () => {
     expect(targetV2UrlFor("https://api.giga.chat/v1/chat/completions")).toBe(
       GIGACHAT_V2_COMPLETIONS_URL,
     );
-    expect(targetV2UrlFor("http://gigachat.devices.sberbank.ru/api/v1/chat/completions")).toBe(
-      GIGACHAT_V2_COMPLETIONS_URL,
-    );
   });
 
   test("passes through unknown hosts unchanged", () => {
@@ -64,21 +60,15 @@ describe("targetV2UrlFor", () => {
   });
 });
 
-describe("targetUrlFor (V1 fallback path)", () => {
-  test("maps api.gigachat.local chat to the legacy completions URL", () => {
-    expect(targetUrlFor("http://api.gigachat.local/v1/chat/completions", true, false)).toBe(
-      GIGACHAT_COMPLETIONS_URL,
-    );
-  });
-
+describe("targetUrlFor (non-chat fallback path)", () => {
   test("maps api.gigachat.local files to the files URL", () => {
-    expect(targetUrlFor("http://api.gigachat.local/v1/files", false, true)).toBe(
+    expect(targetUrlFor("http://api.gigachat.local/v1/files", true)).toBe(
       GIGACHAT_FILES_URL,
     );
   });
 
   test("passes through unknown hosts unchanged", () => {
-    const url = "http://127.0.0.1:9181/v1/chat/completions";
-    expect(targetUrlFor(url, true, false)).toBe(url);
+    const url = "http://127.0.0.1:9181/v1/files";
+    expect(targetUrlFor(url, true)).toBe(url);
   });
 });

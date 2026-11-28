@@ -19,7 +19,6 @@ override both, see below).
         "baseURL": "https://api.giga.chat/v1",
         "credentials": "<Base64 Basic-ключ>",
         "scope": "GIGACHAT_API_PERS",
-        "v2": true,
         "verifySsl": true,
         "caBundle": "/path/to/russian_trusted_root_ca.pem"
       }
@@ -33,7 +32,7 @@ override both, see below).
 | `baseURL` | `string` | — | Регистрирует дополнительный GigaChat-совместимый хост в allowlist (`registerGigaEndpoint`). Нужен для кастомных/локальных endpoint'ов. |
 | `credentials` | `string` | — | Base64 Basic из Client ID и Client Secret для OAuth. |
 | `scope` | `string` | `GIGACHAT_API_PERS` | `GIGACHAT_API_PERS` \| `GIGACHAT_API_B2B` \| `GIGACHAT_API_CORP`. Иное значение игнорируется (падает в `PERS`). |
-| `v2` | `boolean` | `false` | Включает V2 pipeline. `false` — legacy V1-трансляция (rollback). |
+| `v2` | `boolean` | — | Удалена. V2 pipeline всегда включён; legacy V1-трансляция больше не существует. |
 | `verifySsl` | `boolean` | `true` | Проверять TLS-сертификат. `false` только для отладки. |
 | `verifySSL` | `boolean` | — | Алиас `verifySsl` (совместимость). |
 | `caBundle` | `string` | встроенный CA | Путь к PEM с Russian Trusted Root CA. |
@@ -97,25 +96,20 @@ Allowlist-хосты (`gigaHosts`):
 api.gigachat.local            # dev-алиас, переписывается на реальный endpoint
 api.giga.chat                 # реальный V2 хост
 ngw.devices.sberbank.ru:9443  # OAuth
-gigachat.devices.sberbank.ru  # legacy V1 completions
 ```
+
+Единый целевой URL GigaChat API — `https://api.giga.chat` (с 17.07.2026; старый
+`https://gigachat.devices.sberbank.ru/` выводится из эксплуатации и убран из
+allowlist). Chat всегда переписывается на `https://api.giga.chat/v2/chat/completions`.
 
 Кастомный хост добавляется опцией `baseURL`; до этого запрос к нему
 **не** получит `Authorization` (guard §31, см. `docs/SECURITY.md`).
 
-## V2 vs V1 (rollback)
+## V2 (legacy V1 удалён)
 
-```jsonc
-// V2 pipeline (рекомендуется)
-"options": { "v2": true }
-
-// Rollback на legacy-трансляцию без правок кода
-"options": { "v2": false }
-```
-
-V2-состояние (`tool_state_id`) хранится по сессии и не смешивается с legacy
-состоянием. Отключение `v2` не ломает credentials и не требует ручного
-патчинга бандла — это и есть процедура rollback (plan §37).
+Legacy V1-трансляция удалена: V2 pipeline всегда включён, опция `v2` больше
+не читается, rollback на V1 недоступен. V2-состояние (`tool_state_id`)
+хранится по сессии.
 
 ## TLS
 

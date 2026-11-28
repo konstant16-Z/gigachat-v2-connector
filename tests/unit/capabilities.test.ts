@@ -19,6 +19,14 @@ describe("getModelCapabilities", () => {
       expect(caps.vision).toBe(true);
       expect(caps.reasoning).toBe(true);
     }
+    expect(getModelCapabilities("GigaChat-3-Ultra").parallelToolCalls).toBe(true);
+    expect(getModelCapabilities("GigaChat-2-Max").parallelToolCalls).toBe(false);
+  });
+
+  test("live GET /v1/models ids (2026-11-28) are known", () => {
+    for (const m of ["GigaChat-2", "GigaChat-3-Lightning", "GigaChat-3-Pro"]) {
+      expect(getModelCapabilities(m).tools).toBe(true);
+    }
   });
 
   test("unknown model ids fall back to the verified set (not empty)", () => {

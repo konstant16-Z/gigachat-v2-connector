@@ -3,7 +3,6 @@
  *
  * Verifies:
  *  - sleep clears its timer promptly on abort (no leaked timers);
- *  - V1 translateStreamingResponse cancel propagates upstream (no open stream);
  *  - V2 streamingResponse cancel propagates upstream (no open stream);
  *  - pendingRequests map is cleaned up after every response (consistent session
  *    state — fix for the non-retryable-status memory leak).
@@ -12,7 +11,6 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createV2Pipeline } from "../../src/translation/v2-pipeline";
 import { authManager } from "../../src/v2/auth";
 import { pendingRequestCount, plugin } from "../../src/v2/plugin";
-import { translateStreamingResponse } from "../../src/v2/response";
 import { sleep } from "../../src/v2/retry";
 
 const noop = (): void => {};
@@ -25,11 +23,6 @@ function bodyReader(response: Response) {
   }
   return body.getReader();
 }
-
-/** Minimal V1 SSE data-line that translateStreamChunk can process. */
-const sseFrameBytes = new TextEncoder().encode(
-  'data: {"id":"1","choices":[{"index":0,"delta":{"content":"hi"}}]}\n\n',
-);
 
 /**
  * Build a canonical V2 SSE byte payload using the live-confirmed envelope
@@ -71,54 +64,6 @@ describe("sleep timer hygiene (plan §29 — no leaked timers)", () => {
     await Promise.allSettled(promises);
     // All 20 rejections complete well within one second
     expect(Date.now() - t0).toBeLessThan(1_000);
-  });
-});
-
-// ─── V1 stream cancel ───────────────────────────────────────────────────────
-
-describe("V1 translateStreamingResponse cancel propagation (plan §29 — stream abort)", () => {
-  test("cancelling translated stream cancels upstream reader (no open stream)", async () => {
-    let upstreamCancels = 0;
-    const raw = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(sseFrameBytes);
-        // Keep the stream open so we can observe the cancel mid-stream
-      },
-      cancel() {
-        upstreamCancels += 1;
-      },
-    });
-
-    const out = await translateStreamingResponse(new Response(raw));
-    const reader = bodyReader(out);
-    const first = await reader.read();
-    expect(first.done).toBe(false);
-    expect(first.value).toBeDefined();
-
-    await reader.cancel("client-abort");
-    expect(upstreamCancels).toBe(1);
-  });
-
-  test("normal drain does not fire the cancel callback", async () => {
-    const encoder = new TextEncoder();
-    let upstreamCancels = 0;
-    const raw = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(sseFrameBytes);
-        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-        controller.close();
-      },
-      cancel() {
-        upstreamCancels += 1;
-      },
-    });
-
-    const out = await translateStreamingResponse(new Response(raw));
-    const reader = bodyReader(out);
-    while (!(await reader.read()).done) {
-      // drain
-    }
-    expect(upstreamCancels).toBe(0);
   });
 });
 
@@ -277,6 +222,8 @@ describe("pendingRequests cleanup (plan §29 — consistent session state)", () 
       const reqEvent = await registerChatRequest(hooks);
       expect(pendingRequestCount()).toBe(1);
       expect(reqEvent.request.headers.get("RqUID")).toBeTruthy();
+      expect(reqEvent.request.headers.get("X-Request-ID")).toBeTruthy();
+      expect(reqEvent.request.headers.get("X-Session-ID")).toBeTruthy();
 
       // 422 — non-retryable: previously the entry leaked; now must be removed
       const upstream = new Response(JSON.stringify({ message: "Unprocessable" }), {

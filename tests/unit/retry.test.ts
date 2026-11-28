@@ -126,4 +126,14 @@ describe("classifyUpstreamError (plan §18)", () => {
     const err = classifyUpstreamError(500, { message: "boom" });
     expect(err.message).not.toMatch(/Authorization|Bearer|password/i);
   });
+
+  test("preserves upstream error_details ({http_status,user_message}, INVALID_PARAMS, ...)", () => {
+    const err = classifyUpstreamError(422, {
+      status: 422,
+      message: "INVALID_PARAMS: Invalid function names ...",
+      error_details: { http_status: 422, user_message: "INVALID_PARAMS: Invalid function names ..." },
+    });
+    expect(err.errorDetails).toEqual({ http_status: 422, user_message: "INVALID_PARAMS: Invalid function names ..." });
+    expect(classifyUpstreamError(400, { message: "x" }).errorDetails).toBeUndefined();
+  });
 });

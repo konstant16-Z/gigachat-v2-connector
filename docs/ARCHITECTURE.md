@@ -3,7 +3,7 @@
 > **Статус.** Разделы 1–6 описывают **исходную** архитектуру на момент начала
 > миграции (PHASE 0 / рекогносцировка) и сохранены как исторический baseline.
 > Раздел 7 («Целевая архитектура») **реализован** — V2 pipeline доступен по
-> опции `"v2": true`; см. [`GIGACHAT-V2.md`](GIGACHAT-V2.md) и
+> V2 pipeline всегда включён; см. [`GIGACHAT-V2.md`](GIGACHAT-V2.md) и
 > [`COMPATIBILITY.md`](COMPATIBILITY.md). Номера строк в таблице §2 относятся к
 > исходному срезу и с тех пор сдвинулись.
 
@@ -60,7 +60,7 @@ OpenCode 2.x (OpenAI-совместимый поток)
 ### 4.1 Запрос (chat/completions)
 1. `http.request` → проверка хоста/провайдера (`gigaHosts` ∪ `isGigaProvider`).
 2. `authManager.getAccessToken()` — OAuth2 к `ngw.devices.sberbank.ru:9443/api/v2/oauth`, Basic-авторизация credentials.
-3. URL: `targetUrlFor()` → `https://gigachat.devices.sberbank.ru/api/v1/chat/completions` (dev-хост `api.gigachat.local` → prod).
+3. URL: `targetV2UrlFor()` → `https://api.giga.chat/v2/chat/completions`; `targetUrlFor()` (non-chat `/files`, direct) сохраняет host; старый `gigachat.devices.sberbank.ru` не используется.
 4. `translateOpenAiToGigaChat(body)`:
    - `model` (алиас `GigaChat-2-Lite` → `GigaChat-2`);
    - `messages`: system/developer собраны в один system-блок; tool/function → role `function`; tool_calls → `function_call`;
@@ -98,7 +98,7 @@ OpenCode 2.x (OpenAI-совместимый поток)
 
 ## 7. Архитектура V2 (реализована)
 
-Целевая схема доступна по `options.v2: true`; тонкий `plugin.ts` вызывает
+V2 pipeline всегда включён (legacy V1 удалён); тонкий `plugin.ts` вызывает
 `createV2Pipeline()`:
 
 ```text
@@ -128,6 +128,6 @@ OpenCode 2.x
 | Mapping | `src/translation/*` | OpenAI ↔ Normalized ↔ V2 |
 | Streaming | `src/streaming/*` | parser → events → state → OpenAI-чанки + `[DONE]` |
 
-Legacy-путь (`"v2": false`) остаётся нетронутым и служит rollback (plan §37).
+Legacy-путь V1 удалён; откат на V1 недоступен.
 Точки входа, экспортируемая поверхность и данные — те же, что в §2/§4; V2
 добавляет нормализованный слой и сессионное состояние поверх них.

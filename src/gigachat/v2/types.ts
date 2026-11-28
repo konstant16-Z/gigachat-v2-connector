@@ -57,8 +57,9 @@ export interface ToolConfig {
 /* --------------------------------- requests -------------------------------- */
 
 /**
- * Request-side roles (live-verified 2026-09-15): function results use role
- * `function`; a `tool` role is rejected with 400 (spec: FunctionMessage).
+ * Request-side roles: function results use role `function`; the current official
+ * schema names `tool`, and live-verified `role:"tool"` also round-trips (200 on
+ * 2026-11-28). Repo emits `function`, reads both; results carry `function_result`.
  */
 export type V2RequestMessageRole = "user" | "system" | "assistant" | "function";
 
@@ -95,6 +96,12 @@ export interface ModelOptions {
     schema?: unknown;
     strict?: boolean;
   };
+  /**
+   * Parallel function calling (GigaChat API V2, official since 2026-10-06;
+   * live-verified 2026-11-28). Only effective on `GigaChat-3-Ultra`; default
+   * `false`. The connector's own tool-result pairing still applies on top.
+   */
+  parallel_tool_calls?: boolean;
 }
 
 export interface RankerOptions {

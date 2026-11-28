@@ -11,11 +11,3 @@ export { GigaCodeAuthManager, authManager } from "./auth.js";
 export { getToolAlias, getOriginalToolName } from "./toolRegistry.js";
 export { gigaHosts, isGigaProvider, registerGigaEndpoint } from "./hosts.js";
 export { resolveGigaConnection } from "./plugin.js";
-export { translateOpenAiToGigaChat } from "./translator.js";
-export {
-  translateGigaChatToOpenAi,
-  translateStreamChunk,
-  translateJsonResponse,
-  translateStreamingResponse,
-  validateMessagePayload
-} from "./response.js";

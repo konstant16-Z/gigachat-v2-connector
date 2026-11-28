@@ -1,5 +1,7 @@
 # Performance — plan §33
 
+> **Note:** legacy V1 has been removed. The V1 numbers and the `scripts/bench/mapping-bench.ts` harness referenced below are **historical** (measured before removal); `src/v2/translator.ts`, `src/v2/response.ts`, `v2:false`/`v1` mode no longer exist. Only the V2 pipeline remains.
+
 Date: 2026-09-17
 Scope: compare the **current connector (V1)** vs **connector V2** vs
 **gpt2giga** on: TTFT, total latency, tokens/sec, request overhead, memory, CPU

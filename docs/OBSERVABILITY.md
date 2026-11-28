@@ -2,7 +2,7 @@
 
 Date: 2026-09-17
 Scope: the V2 plugin request lifecycle (`src/v2/plugin.ts`) and the stream
-pipelines (`src/translation/v2-pipeline.ts`, `src/v2/response.ts`), built on
+pipelines (`src/translation/v2-pipeline.ts`), built on
 `src/core/observability.ts`.
 
 Goal: emit **minimal, safe** metadata for every request — and never request or

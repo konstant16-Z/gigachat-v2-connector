@@ -53,8 +53,8 @@ export function normalizedToGigaChatV2(norm: NormalizedRequest): ChatCompletionV
 }
 
 function toV2Message(m: NormalizedMessage, priorMessages: NormalizedMessage[]): V2Message {
-  // Live API request roles: tool results use `function`; a `tool` role is
-  // rejected with 400 (spec: FunctionMessage). Other roles pass through.
+  // Tool results use `function`; current schema names `tool`, live accepts both
+  // (200, 2026-11-28). Repo emits `function`, reads both. Other roles pass through.
   const v2: V2Message = { role: m.role === "tool" ? "function" : m.role, content: [] };
   if (m.stateId) v2.functions_state_id = m.stateId;
   // Tool identity invariant (plan §10): tool_1 → result_1. Resolve and verify
@@ -142,6 +142,12 @@ function toModelOptions(norm: NormalizedRequest): ModelOptions | undefined {
   if (norm.maxTokens !== undefined) opts.max_tokens = norm.maxTokens;
   if (norm.repetitionPenalty !== undefined) {
     opts.repetition_penalty = norm.repetitionPenalty;
+  }
+  // Parallel function calling (live-verified 2026-11-28 on `GigaChat-3-Ultra`):
+  // emitted only when explicitly requested; no silent default. Pass-through of
+  // OpenAI `parallel_tool_calls`. Connector-side tool-result pairing still runs.
+  if (norm.parallelToolCalls !== undefined) {
+    opts.parallel_tool_calls = norm.parallelToolCalls;
   }
   if (norm.responseFormat) {
     const fmt = norm.responseFormat;

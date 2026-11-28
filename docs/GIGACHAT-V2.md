@@ -1,4 +1,4 @@
-# GigaChat API V2 — маппинг
+﻿# GigaChat API V2 — маппинг
 
 Обзор того, как коннектор переводит OpenAI-совместимый контракт OpenCode в
 GigaChat API V2 и обратно. Официальный контракт — в
@@ -42,7 +42,7 @@ Dev-хост `api.gigachat.local` переписывается на реальн
 |---|---|---|
 | `messages[].content` (text) | keyed content items | структура вложена |
 | `messages[]` с несколькими `tool_calls` | последовательные `function_call` | pairing `tool_N → result_N` |
-| роль результата инструмента | `function` | роль `tool` → HTTP 400 |
+| роль результата инструмента | `function` | `function`; `tool` принимается (текущая схема `tool`, live 200 2026-11-28; изначально `tool`→400) |
 | `tool_calls[].function.arguments` (строка JSON) | `function_call.arguments` (**объект**) | строка → 400 `invalid JSON syntax` |
 | результат инструмента | `function_result.result` | JSON, обёрнутый в строку; сырой текст → 400 |
 | `functions` / `tools` | `tools` (oneOf) | имена по `[A-Za-z][A-Za-z0-9_.-]*` |
@@ -80,9 +80,13 @@ Dev-хост `api.gigachat.local` переписывается на реальн
 внутри `done.messages`**, сообщение вложено под `messages:[...]`, `created_at`
 числовой. `[DONE]` синтезируется коннектором.
 
-## Отличия от legacy V1
+## Отличия от legacy V1 (историческая справка; **legacy V1 удалён**)
 
-| Аспект | V1 (legacy) | V2 pipeline |
+> **Legacy V1 удалён.** Отдельный V1-путь (`src/v2/translator.ts`, `src/v2/response.ts`),
+> `GIGACHAT_COMPLETIONS_URL`, старый домен `gigachat.devices.sberbank.ru`, `src/utils/converter.ts`,
+> опция `"v2"` и rollback удалены. Ниже — историческое сравнение с уже удалённым V1.
+
+| Аспект | V1 (legacy, удалён) | V2 pipeline |
 |---|---|---|
 | Endpoint | `/v1/chat/completions` | `/v2/chat/completions` |
 | Внутренняя модель | нет | Normalized (`src/core`) |
@@ -92,7 +96,7 @@ Dev-хост `api.gigachat.local` переписывается на реальн
 | Observability | debug-логи | `[OBS]`-строка на запрос (§32) |
 | Параллельные tools | pairing в translator | pairing с валидацией linkage |
 
-V1-путь не меняется по поведению и служит rollback (`"v2": false`).
+V1-путь удалён; откат на V1 недоступен.
 
 ## Ограничения
 

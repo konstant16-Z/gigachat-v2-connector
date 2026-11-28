@@ -6,7 +6,7 @@
 
 | Константа | Текущее значение | Оценка |
 |---|---|---|
-| `GIGACHAT_COMPLETIONS_URL` | `https://gigachat.devices.sberbank.ru/api/v1/chat/completions` | **MIGRATE** — V1 path; заменить на V2 после фиксации контракта |
+| `GIGACHAT_COMPLETIONS_URL` | `https://gigachat.devices.sberbank.ru/api/v1/chat/completions` | **DONE / удалено** — legacy V1 удалён; используется `GIGACHAT_V2_COMPLETIONS_URL` = `https://api.giga.chat/v2/chat/completions`, старый домен выводится из эксплуатации |
 | `GIGACHAT_OAUTH_URL` | `https://ngw.devices.sberbank.ru:9443/api/v2/oauth` | KEEP (уже V2) |
 | `GIGACHAT_FILES_URL` | `https://ngw.devices.sberbank.ru:9443/api/v2/files` | KEEP/MIGRATE — проверить V2-формат `purpose` и ответа |
 

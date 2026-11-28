@@ -50,4 +50,6 @@ export interface NormalizedRequest {
   maxTokens?: number;
   stop?: string | string[];
   repetitionPenalty?: number;
+  /** Request parallel function calling (`model_options.parallel_tool_calls`); only effective on models that support it (e.g. `GigaChat-3-Ultra`). */
+  parallelToolCalls?: boolean;
 }

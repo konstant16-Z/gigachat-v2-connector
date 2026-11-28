@@ -14,6 +14,12 @@ export interface GigaChatError extends Error {
   requestId?: string;
   /** Whether the request is safe to retry on this error. */
   retryable: boolean;
+  /**
+   * Upstream `error_details` (live-verified shape `{ http_status, user_message }`,
+   * e.g. `INVALID_PARAMS: ...`, `Tool ... is unavailable`, `Unknown tool ...`).
+   * Preserved; never contains credentials.
+   */
+  errorDetails?: Record<string, unknown>;
 }
 
 /**
@@ -56,5 +62,10 @@ export function classifyUpstreamError(
   err.providerCode = providerCode || undefined;
   err.requestId = requestId;
   err.retryable = isRetryableStatus(status) || status === 401;
+  const errorDetails =
+    body && typeof body === "object" ? (body as { error_details?: unknown }).error_details : undefined;
+  if (errorDetails && typeof errorDetails === "object") {
+    err.errorDetails = errorDetails as Record<string, unknown>;
+  }
   return err;
 }

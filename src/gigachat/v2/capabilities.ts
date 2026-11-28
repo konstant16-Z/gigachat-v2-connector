@@ -26,6 +26,8 @@ export interface ModelCapabilities {
   structuredOutput: boolean;
   webSearch: boolean;
   files: boolean;
+  /** `model_options.parallel_tool_calls`; only `GigaChat-3-Ultra` honours it (live-verified 2026-11-28). */
+  parallelToolCalls: boolean;
 }
 
 /** Capabilities verified live on all supported V2 chat models (shared API). */
@@ -36,9 +38,20 @@ const VERIFIED_CAPABILITIES: ModelCapabilities = {
   structuredOutput: true, // json_schema only (text|json_schema)
   webSearch: true,
   files: true,
+  parallelToolCalls: false,
 };
 
-const KNOWN_MODELS = new Set(["GigaChat-2-Max", "GigaChat-2-Pro", "GigaChat-3-Ultra"]);
+// Live `GET /v1/models` (2026-11-28) also exposes GigaChat-3-Lightning / GigaChat-3-Pro / GigaChat-2.
+const KNOWN_MODELS = new Set([
+  "GigaChat-2",
+  "GigaChat-2-Max",
+  "GigaChat-2-Pro",
+  "GigaChat-3-Lightning",
+  "GigaChat-3-Pro",
+  "GigaChat-3-Ultra",
+]);
+/** Only `GigaChat-3-Ultra` honours `model_options.parallel_tool_calls` (official + live 2026-11-28). */
+const PARALLEL_TOOL_CALL_MODELS = new Set(["GigaChat-3-Ultra"]);
 
 /**
  * Return the capability set for a model. All currently supported V2 chat
@@ -47,8 +60,7 @@ const KNOWN_MODELS = new Set(["GigaChat-2-Max", "GigaChat-2-Pro", "GigaChat-3-Ul
  * working features, violating the no-silent-guess rule in the other direction).
  */
 export function getModelCapabilities(model: string): ModelCapabilities {
-  if (KNOWN_MODELS.has(model)) return { ...VERIFIED_CAPABILITIES };
-  // Unknown models: keep the live-verified defaults. Boundary checks still
-  // reject genuinely unsupported constructs (builtins, image URLs, formats).
-  return { ...VERIFIED_CAPABILITIES };
+  const base = KNOWN_MODELS.has(model) ? { ...VERIFIED_CAPABILITIES } : { ...VERIFIED_CAPABILITIES };
+  base.parallelToolCalls = PARALLEL_TOOL_CALL_MODELS.has(model);
+  return base;
 }

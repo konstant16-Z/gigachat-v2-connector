@@ -62,8 +62,8 @@ export NODE_EXTRA_CA_CERTS=/path/to/russian_trusted_root_ca.pem
 ## 400 «invalid JSON syntax» на chat
 
 Историческая ошибка: V2-мапленное тело уходило на V1 endpoint. Сейчас
-`targetV2UrlFor` при `v2: true` направляет `/chat/completions` на
-`https://api.giga.chat/v2/chat/completions`. Проверьте в `[OBS]`:
+`targetV2UrlFor` всегда направляет `/chat/completions` на
+`https://api.giga.chat/v2/chat/completions` (legacy V1 удалён). Проверьте в `[OBS]`:
 `endpoint=api.giga.chat`. Также встречается при строковых
 `function_call.arguments` — коннектор шлёт **объект**.
 

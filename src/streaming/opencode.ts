@@ -15,8 +15,7 @@
  * shape) emitted after the finish chunk; `error` events are surfaced in the
  * result so the integration layer can log/cancel instead of fabricating chunks.
  *
- * This module is only used by the V2 pipeline — V1 keeps its own transformer
- * (`src/v2/response.ts`), whose streaming output is unchanged.
+ * This module is used by the V2 pipeline.
  */
 import { v4 } from "uuid";
 import type { OpenAiChatChunk } from "../types/gigachat";

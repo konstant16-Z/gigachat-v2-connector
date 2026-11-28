@@ -1,4 +1,4 @@
-# Security Audit — plan §31
+﻿# Security Audit — plan §31
 
 Date: 2026-09-17
 Scope: `src/**` (V1 translation path in `src/v2/**` + the V2 mapping pipeline in
@@ -26,7 +26,7 @@ All four gates stay green: `npx tsc --noEmit`, `bun test` (283 tests),
 | 8 | SSRF | **Fixed** | The only network targets are fixed constants (OAuth, Files) and the request-hook target; the hook now refuses to attach credentials unless the resolved host is allowlisted. Custom endpoints must be registered via the plugin `baseURL` option. |
 | 9 | File paths | OK | No request-controlled filesystem paths. Only `DEFAULT_CA_BUNDLE_FILE` (fixed) and the admin-supplied `caBundlePath` are read via `fs`. |
 | 10 | Malformed URLs | **Fixed** | `tryHost`/`registerGigaEndpoint` already fail safe; the request hook no longer calls `new URL(requestUrl)` unguarded (a malformed URL now degrades to "skip", not to a thrown error). |
-| 11 | Oversized uploads | **Fixed** | `src/core/attachments.ts` enforces the documented per-attachment limits (image 15 MB, audio 35 MB, text 40 MB; `docs/external/gigachat-api.yml`) **before decoding**, in both upload paths (`src/v2/files.ts`, `src/v2/translator.ts`). |
+| 11 | Oversized uploads | **Fixed** | `src/core/attachments.ts` enforces the documented per-attachment limits (image 15 MB, audio 35 MB, text 40 MB; `docs/external/gigachat-api.yml`) **before decoding**, in both upload paths (`src/v2/files.ts`, `src/translation/normalized-to-gigachat-v2.ts`). |
 | 12 | Malformed JSON Schema | OK | `toCustomFunction` (`src/gigachat/v2/tools/function.ts`) refuses a missing/non-object/array `parameters` with a controlled error instead of guessing. |
 | 13 | Tool-name injection | OK | `validateFunctionName` (`src/gigachat/v2/tools/normalize.ts`) rejects empty, non-Latin, whitespace/control-character and leading-digit names; unsafe names are aliased through a **session-scoped** `ToolNameRegistry` rather than forwarded verbatim. |
 
@@ -60,7 +60,7 @@ every diagnostic string:
 2. **Secret redaction** (`src/core/redact.ts`, `src/v2/constants.ts`,
    `src/v2/net.ts`). Defense in depth for logs and propagated errors.
 3. **Upload size caps** (`src/core/attachments.ts`, `src/v2/files.ts`,
-   `src/v2/translator.ts`). Local, pre-decode rejection of oversized
+   `src/translation/normalized-to-gigachat-v2.ts`). Local, pre-decode rejection of oversized
    attachments.
 4. **Malformed-URL handling** (`src/v2/plugin.ts`). Path classification no
    longer throws on an unparseable URL.

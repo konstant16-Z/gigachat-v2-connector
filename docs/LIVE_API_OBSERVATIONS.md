@@ -305,3 +305,23 @@ scratch XDG-изоляция). Все шаги `exit=0`; фикстура зел
 
 Итог: PHASE 12 §27 закрыт — hard FAIL 0, soft WARN 3, 22 tool interactions,
 все hard-проверки зелёные.
+
+---
+
+## 14. Live re-verification 2026-11-28 (`GigaChat-2-Max`, scope `GIGACHAT_API_PERS`, api.giga.chat; secret masked)
+
+Временная проба `scripts/_verify-all.ts` + `scripts/live-api-check.ts`. Текущий live API (числа ниже — факт):
+
+- `GET /v1/models` **200**: ids `GigaChat-2, GigaChat-2-Max, GigaChat-2-Pro, GigaChat-3-Lightning, GigaChat-3-Pro, GigaChat-3-Ultra, Embeddings, Embeddings-2, EmbeddingsGigaR, GigaEmbeddings-3B-2025-09`; keys `id,object,owned_by,type`. **Новые `GigaChat-3-Lightning`, `GigaChat-3-Pro`.**
+- baseline V2 **200** keys `model,created_at,messages,finish_reason,usage`; `created_at` number; **no `thread_id`, no `message_id`.**
+- Заголовки: `RqUID` + `X-Request-ID` + `X-Session-ID` + `X-Client-ID` — **200** (`X-*` добавлены; `RqUID` сохранён).
+- **`model_options.parallel_tool_calls`**: `GigaChat-3-Ultra`+`true`→**2 calls** (`get_weather`+`get_rate`); `GigaChat-3-Ultra`+`false`→1; `GigaChat-2-Max`+`true`→1; `+false`→1. **Реально; только `GigaChat-3-Ultra`.**
+- `flags:["execution_steps"]`: **200**, `additional_data` пуст (execution_steps не выдан здесь).
+- **Round-trip:** `role:"function"`+`functions_state_id`→200; `role:"tool"`+`tool_state_id`→**200**; object args→200; string args→**400**; без state→200. **Обе роли и оба имени состояния принимаются.** `function_call.arguments` object; `function_call.id` UUIDv4. Ответное поле состояния **`tool_state_id`**.
+- `response_format`: `text`→200; `json_schema` strict→200; `json_schema` без schema→400; `json`→400; `json_object`→400; `xml`→400; **`json_schema`+tools→200**.
+- **builtins:** `web_search`→200; `url_content_extraction`→200; `url_extraction`→404 `Unknown tool url_extraction`; `code_interpreter`→422 `Tool code_interpreter is unavailable`; `tool_config forced` fn/builtin→200.
+- **Ошибки:** `{status,message,error_details:{http_status,user_message}}`; `INVALID_PARAMS:`; `Unknown tool ...`; `Tool ... is unavailable`. **`error_details` теперь сохраняется** в `GigaChatError.errorDetails`.
+- **V1 `POST /v1/chat/completions` api.giga.chat→200** `{choices,created,model,object,usage}`. **Старый домен `gigachat.devices.sberbank.ru` + `/api/v1/...`→200 на этом аккаунте** (но официально новые подключения→`api.giga.chat`, старый выводится из эксплуатации; legacy V1 коннектора снят по инструкции пользователя).
+- **Файлы:** `POST /v1/files`→200 keys `id,object,bytes,access_policy,created_at,filename,purpose,modalities`; **`/v2/files`→403**.
+
+**Внесено в код:** `model_options.parallel_tool_calls` (`ModelOptions`+`NormalizedRequest.parallelToolCalls`+OpenAI `parallel_tool_calls`, pass-through, no forcing; `getModelCapabilities.parallelToolCalls`, `GigaChat-3-Ultra`); `GigaChatError.errorDetails`; `KNOWN_MODELS`+=`GigaChat-2`,`GigaChat-3-Lightning`,`GigaChat-3-Pro`; `X-Request-ID`+`X-Session-ID`, `RqUID` сохранён. `json_schema`+tools уже работал. `tool`/`functions_state_id`-alias читается.

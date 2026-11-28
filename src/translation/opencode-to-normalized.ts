@@ -31,6 +31,7 @@ export function openCodeToNormalized(body: OpenAiChatBody): NormalizedRequest {
     maxTokens: body.max_tokens,
     stop: body.stop,
     repetitionPenalty: body.repetition_penalty,
+    parallelToolCalls: body.parallel_tool_calls,
   };
 }
 
