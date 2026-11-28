@@ -25,11 +25,11 @@ describe("normalized-to-gigachat-v2", () => {
       { function_call: { name: "get_weather", arguments: { city: "Moscow" } } },
     ]);
 
-    // tool message maps to role "function" (live API accepts "tool" too;
+    // tool message maps to role "tool" (live API accepts "function" on GigaChat-2-Max but "function"→422 on GigaChat-3-Ultra;
     // the result is a JSON value wrapped in a string (spec + live API 400 on
     // raw text with "invalid function result … JSON parse error")
     const tool = v2.messages[3];
-    expect(tool.role).toBe("function");
+    expect(tool.role).toBe("tool");
     expect(tool.content).toEqual([
       {
         function_result: {

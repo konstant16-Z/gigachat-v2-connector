@@ -33,7 +33,7 @@ describe("§24 chat zone — request wire contract", () => {
     const wire = await pipeline.chatRequest(basicChatRequest, "chat-sess");
 
     expect(wire.model).toBe("GigaChat-2-Max");
-    expect(wire.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "function"]);
+    expect(wire.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "tool"]);
     expect(wire.messages[0].content).toEqual([{ text: "You are a helpful assistant." }]);
     expect(wire.messages[1].content).toEqual([{ text: "What is the weather in Moscow?" }]);
     // assistant tool_calls → wired as function_call with OBJECT arguments
@@ -41,7 +41,7 @@ describe("§24 chat zone — request wire contract", () => {
       { text: "I will check the weather service." },
       { function_call: { name: "get_weather", arguments: { city: "Moscow" } } },
     ]);
-    // tool role → wire `function` role; the result is a JSON value re-wrapped
+    // tool role → wire `tool` role; the result is a JSON value re-wrapped
     // in a string (live API 400 on raw text) — the parsed wire value equals
     // the original tool text exactly.
     expect(wire.messages[3].content).toEqual([

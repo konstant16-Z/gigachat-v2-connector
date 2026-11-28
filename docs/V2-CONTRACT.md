@@ -4,7 +4,7 @@
 > - `FunctionCallArgs` (`FunctionCallArgsRequest`/`Response`): **`arguments` is an OBJECT**, not a JSON string; `FunctionCallArgsResponse.id` UUIDv4; `FunctionCallArgsRequest.id` optional.
 > - `ChatResponseFormat`: **`text` | `json_schema`** (`json_schema` requires `schema`, `strict`); **no `json`/`json_object`**; `json_schema`+tools allowed.
 > - Request state: **`tool_state_id`** (current schema); `functions_state_id` also accepted; **optional**. Response: **`tool_state_id`**; `tools_state_id` fallback.
-> - Tool-result role: current schema **`tool`**; `function` accepted; repo emits `function`, reads both. (Sept-2026 live `tool`→400; **2026-11-28 `tool`→200**.)
+> - Tool-result role: current schema **`tool`**; `function` accepted; repo emits `tool`, reads both. (Sept-2026 live `tool`→400; **2026-11-28 `tool`→200**.)
 > - `flags:["execution_steps"]` exists in an example, not in schema; `additional_data.execution_steps`.
 > - **`model_options.parallel_tool_calls`** (2026-10-06; `GigaChat-3-Ultra`; live 2026-11-28).
 > - SSE: **`data:[DONE]` NOT sent**; `response.message.done`; inner schema examples below (`choices`, `created_at` string, `finish_reason:"error"`) are **stale**.

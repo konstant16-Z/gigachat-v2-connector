@@ -325,3 +325,18 @@ scratch XDG-изоляция). Все шаги `exit=0`; фикстура зел
 - **Файлы:** `POST /v1/files`→200 keys `id,object,bytes,access_policy,created_at,filename,purpose,modalities`; **`/v2/files`→403**.
 
 **Внесено в код:** `model_options.parallel_tool_calls` (`ModelOptions`+`NormalizedRequest.parallelToolCalls`+OpenAI `parallel_tool_calls`, pass-through, no forcing; `getModelCapabilities.parallelToolCalls`, `GigaChat-3-Ultra`); `GigaChatError.errorDetails`; `KNOWN_MODELS`+=`GigaChat-2`,`GigaChat-3-Lightning`,`GigaChat-3-Pro`; `X-Request-ID`+`X-Session-ID`, `RqUID` сохранён. `json_schema`+tools уже работал. `tool`/`functions_state_id`-alias читается.
+
+---
+
+## 15. `GigaChat-3-Ultra` re-verification 2026-11-28 (secret masked)
+
+- `GET /v1/models`: `GigaChat-3-Ultra` есть; ответ `model`=`GigaChat-3-Ultra:32.9.16.9`. 
+- baseline V2 **200** `{model,created_at,messages,finish_reason,usage}`, `role,content`, `created_at` number. 
+- **`model_options.parallel_tool_calls`:** `GigaChat-3-Ultra`+`true`→**2 calls** (`get_weather`+`get_rate`); `+false`→1. **(официально + подтверждено; только Ultra).** 
+- **Round-trip role × state matrix (`role:"tool"` vs `role:"function"`, `tool_state_id`/`functions_state_id`/both/none):**
+  - `role:"tool"`→**200** во всех вариантах; 
+  - **`role:"function"`→422 `INVALID_PARAMS: every assistant function call must have a result in history` во всех вариантах на `GigaChat-3-Ultra`.** 
+  - На `GigaChat-2-Max` (§14) `role:"function"`→200 И `role:"tool"`→200. 
+  - `arguments` object; `function_call.id` UUIDv4; `function_result.name`; ответ `tool_state_id`. 
+- `json_schema` strict→200; `web_search`→200. 
+- **Вывод → код:** **`role:"function"`→`role:"tool"`** для результатов инструмента (`V2RequestMessageRole` + `normalized-to-gigachat-v2`); **`role:"tool"`→200 везде; `role:"function"`→422 на Ultra.** Прочтение входящих `function`/`tool` сохранено. **`functions_state_id` эмитится как раньше** (+`tool_state_id` читается/принимается; имя поля в схеме `tool_state_id`). `parallel_tool_calls` на `GigaChat-3-Ultra`.

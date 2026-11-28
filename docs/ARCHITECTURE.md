@@ -63,7 +63,7 @@ OpenCode 2.x (OpenAI-совместимый поток)
 3. URL: `targetV2UrlFor()` → `https://api.giga.chat/v2/chat/completions`; `targetUrlFor()` (non-chat `/files`, direct) сохраняет host; старый `gigachat.devices.sberbank.ru` не используется.
 4. `translateOpenAiToGigaChat(body)`:
    - `model` (алиас `GigaChat-2-Lite` → `GigaChat-2`);
-   - `messages`: system/developer собраны в один system-блок; tool/function → role `function`; tool_calls → `function_call`;
+   - `messages`: system/developer собраны в один system-блок; tool/function → role `tool`; tool_calls → `function_call`;
    - **parallel tool-calls fix**: `pendingCalls` — N>1 вызовов, перекладывание (assistant function_call + function) парами по `call-id`;
    - reasoning (`reasoning_effort`/`thinking`) → текстовые CoT-промпты в system;
    - изображения: base64 → upload в `/api/v2/files` (`purpose: general`), `attachments: [file_id]`; URL-изображения → текст `[Image URL: ...]`;

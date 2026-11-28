@@ -5,7 +5,7 @@
  * Key points per the official spec (docs/external/gigachat-api.yml) and live
  * API observations (docs/LIVE_API_OBSERVATIONS.md, 2026-09-15):
  * - content items are keyed objects WITHOUT a `type` discriminator;
- * - tool results map to role `function` with `function_result {name, result}`;
+ * - tool results map to role `tool` with `function_result {name, result}`;
  * - `function_result.result` is a **JSON value wrapped in a string** (spec:
  *   FunctionMessage.content, Message.function_result.result — the live API
  *   400s raw text with "invalid function result … JSON parse error");
@@ -53,9 +53,11 @@ export function normalizedToGigaChatV2(norm: NormalizedRequest): ChatCompletionV
 }
 
 function toV2Message(m: NormalizedMessage, priorMessages: NormalizedMessage[]): V2Message {
-  // Tool results use `function`; current schema names `tool`, live accepts both
-  // (200, 2026-11-28). Repo emits `function`, reads both. Other roles pass through.
-  const v2: V2Message = { role: m.role === "tool" ? "function" : m.role, content: [] };
+  // Tool results use role `tool` (current schema; live-verified 2026-11-28).
+  // CRITICAL on GigaChat-3-Ultra: `role:"function"` → 422 "every assistant
+  // function call must have a result in history"; `role:"tool"` → 200. `tool`→200
+  // on all models. Reading incoming `function`/`tool` still works. Other roles pass.
+  const v2: V2Message = { role: m.role === "tool" ? "tool" : m.role, content: [] };
   if (m.stateId) v2.functions_state_id = m.stateId;
   // Tool identity invariant (plan §10): tool_1 → result_1. Resolve and verify
   // all tool results of this message against prior assistant calls BEFORE

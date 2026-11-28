@@ -57,11 +57,11 @@ export interface ToolConfig {
 /* --------------------------------- requests -------------------------------- */
 
 /**
- * Request-side roles: function results use role `function`; the current official
- * schema names `tool`, and live-verified `role:"tool"` also round-trips (200 on
- * 2026-11-28). Repo emits `function`, reads both; results carry `function_result`.
+ * Request-side roles: function results use role `tool`; the current official
+ * schema names `tool`. Live-verified `role:"tool"`→200; `role:"function"`→200 on GigaChat-2-Max but 422 on GigaChat-3-Ultra (2026-11-28).
+ * Repo emits `tool`, reads both; results carry `function_result`.
  */
-export type V2RequestMessageRole = "user" | "system" | "assistant" | "function";
+export type V2RequestMessageRole = "user" | "system" | "assistant" | "tool" | "function";
 
 /** Content item in a request — keyed object, no `type` discriminator. */
 export interface V2ContentItem {
